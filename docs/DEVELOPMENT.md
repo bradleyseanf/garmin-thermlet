@@ -14,6 +14,18 @@ Keep the simulator open and idle when starting tests. Run `scripts/build.sh run 
 
 GitHub Actions compiles both app sizes and the unit tests with minimal compile profiles built from the public specifications. Development artifacts use a new disposable signing key per run. Simulator tests run locally against Garmin's full profiles. Published release binaries use those official profiles and a private, offline signing key.
 
+## Publish a signed build
+
+The owner first pushes the same commit to dev and main and waits for both builds to pass. Use the official SDK profiles and leave Connect IQ Simulator open with no other app running. Check the version in the manifest and prepare a short public Markdown release note.
+
+```sh
+python3 scripts/release.py stage /path/to/notes.md
+```
+
+This runs both sizes in the simulator, builds the watch and store files, then uploads only the signed PRG files and SHA256SUMS to a draft. The owner-only release workflow on main checks the branch builds, tag, author, exact asset list, downloaded bytes and checksum supplied by the Mac. Only then does it publish. Store packages and the private signing key stay on the Mac.
+
+For an interrupted publish, inspect the draft before retrying the same release ID and original checksum from Actions. The key is required for updates to the same app. Keep an encrypted offline backup.
+
 ## Artwork
 
 The launcher and vector mark are original. Gabarito provides labels and Anybody supplies the display figures where used. The font sources come from [Google Fonts](https://github.com/google/fonts/tree/main/ofl) under the SIL Open Font License. See [licenses](../licenses). The two asset folders hold native-resolution glyph atlases and icons. The product images use captures from the Garmin simulator.
