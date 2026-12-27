@@ -46,17 +46,28 @@ def verify_builds(repo, workflow, sha, dev_only=False):
                 f"The {branch} branch has changed.")
         path = f"actions/workflows/{workflow}.yml/runs?branch={branch}&head_sha={sha}&event=push&per_page=1"
         runs = api(repo, path)["workflow_runs"]
-        require(runs and runs[0]["head_sha"] == sha and runs[0]["head_branch"] == branch,
-                f"Missing {branch} build.")
+        require(runs and runs[0]["head_sha"] == sha and runs[0]["head_branch"] == branch
+                and runs[0]["event"] == "push", f"Missing {branch} push build.")
         current = runs[0]
-        if branch == "main" and os.environ.get("GITHUB_EVENT_NAME") == "push":
-            # The build depends on every earlier check. Publication is its
-            # downstream job in this same run, which cannot be complete yet.
+        automatic = branch == "main" and os.environ.get("GITHUB_EVENT_NAME") == "push"
+        if automatic:
+            # The caller cannot finish until this downstream job returns.
             require(str(current["id"]) == os.environ.get("GITHUB_RUN_ID")
-                    and str(current["run_attempt"]) == os.environ.get("GITHUB_RUN_ATTEMPT")
-                    and current["event"] == "push", "Newer main run exists.")
-            jobs = api(repo, f"actions/runs/{current['id']}/jobs?filter=latest&per_page=100")["jobs"]
-            require(any(job["name"] == "build" and job["conclusion"] == "success"
-                        and job["head_sha"] == sha for job in jobs), "Missing passing build job.")
+                    and str(current["run_attempt"]) == os.environ.get("GITHUB_RUN_ATTEMPT"),
+                    "Newer main run exists.")
         else:
-            require(current["conclusion"] == "success", f"Wait for a successful push build on {branch}.")
+            require(current["status"] == "completed", f"Wait for the {branch} push run to finish.")
+            require(current["conclusion"] == "success" or
+                    (branch == "main" and current["conclusion"] == "failure"),
+                    f"Wait for a successful push build on {branch}.")
+
+        # A failed publication marks the whole main run as failed. Local staging
+        # and an owner dispatch can retry it only after the actual build passed.
+        jobs = api(repo, f"actions/runs/{current['id']}/jobs?filter=latest&per_page=100")["jobs"]
+        builds = [job for job in jobs if job["name"] == "build"]
+        require(len(builds) == 1 and builds[0]["head_sha"] == sha
+                and builds[0]["conclusion"] == "success", f"Missing passing {branch} build job.")
+        if not automatic and current["conclusion"] == "failure":
+            failed = [job["name"] for job in jobs if job["conclusion"] != "success"]
+            require(failed and all(name.split(" / ", 1)[0] == "publish" for name in failed),
+                    "Only the publication job may be retried.")
