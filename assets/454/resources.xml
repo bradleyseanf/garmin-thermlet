@@ -1,0 +1,7 @@
+<resources>
+    <bitmap id="LauncherIcon" filename="icon.png"/>
+    <font id="Small" filename="Small.fnt" antialias="true"/>
+    <font id="Body" filename="Body.fnt" antialias="true"/>
+    <font id="Title" filename="Title.fnt" antialias="true"/>
+    <font id="Readout" filename="Readout.fnt" antialias="true"/>
+</resources>
