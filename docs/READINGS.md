@@ -1,6 +1,6 @@
 # Reading the sensor
 
-[Thermlet on Connect IQ](https://apps.garmin.com/apps/6cdc0493-a0ca-4983-b8e7-6560962c509d) is awaiting review. The link may not open yet. Once available, install it and sync your watch in Garmin Connect. Open Thermlet from the watch app list.
+[Install Thermlet from Connect IQ](https://apps.garmin.com/apps/6cdc0493-a0ca-4983-b8e7-6560962c509d) and sync your watch in Garmin Connect. Open Thermlet from the watch app list.
 
 ![Thermlet showing the age of a watch sample and separate Garmin weather on a simulator](images/check-now.png)
 

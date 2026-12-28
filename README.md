@@ -4,9 +4,7 @@ Check your Garmin’s temperature sensor and explore up to 24 hours of readings.
 
 ## Set up
 
-[Thermlet on Connect IQ](https://apps.garmin.com/apps/6cdc0493-a0ca-4983-b8e7-6560962c509d) is awaiting review. The link may not open yet.
-
-Once available, install Thermlet from Connect IQ and sync your watch in Garmin Connect. Open Thermlet from the watch app list. You can also add it to your glances on supported watches.
+[Install Thermlet from Connect IQ](https://apps.garmin.com/apps/6cdc0493-a0ca-4983-b8e7-6560962c509d) and sync your watch in Garmin Connect. Open Thermlet from the watch app list. You can also add it to your glances on supported watches.
 
 ## Take a reading
 
