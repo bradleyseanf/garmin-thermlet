@@ -29,11 +29,15 @@ class Dial extends WatchUi.View {
         return (value * scale + 0.5).toNumber();
     }
 
+    function fromPixel(value as Number) as Number {
+        return (value * 390) / px(390);
+    }
+
     function begin(dc as Dc) as Void {
         scale = dc.getWidth() / 390.0f;
         dc.setColor(INK, BLACK);
         dc.clear();
-        dc.setAntiAlias(true);
+        if (dc has :setAntiAlias) { dc.setAntiAlias(true); }
     }
 
     function paint(dc as Dc, color as Number) as Void {

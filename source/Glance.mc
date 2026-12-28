@@ -32,7 +32,7 @@ function settled(start as Number, sample as Number, now as Number) as Boolean {
         sample <= now && now-sample < 600;
 }
 
-(:glance)
+(:glance, :glanceEntry)
 class SensorGlance extends WatchUi.GlanceView {
     function initialize() {
         GlanceView.initialize();

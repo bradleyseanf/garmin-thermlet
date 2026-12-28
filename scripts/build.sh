@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build one or both Venu 4 variants. GARMIN_KEY must name a local DER file.
+# Build Venu 4 shortcuts or package all supported watches. GARMIN_KEY must name a local DER file.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 : "${GARMIN_KEY:?Set GARMIN_KEY to the path to a private Connect IQ developer key outside this checkout}"

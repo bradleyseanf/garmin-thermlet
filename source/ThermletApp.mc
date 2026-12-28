@@ -7,7 +7,7 @@ class ThermletApp extends Application.AppBase {
         AppBase.initialize();
     }
 
-    (:glance)
+    (:glance, :glanceEntry)
     function getGlanceView() as [WatchUi.GlanceView] or [WatchUi.GlanceView, WatchUi.GlanceViewDelegate] or Null {
         return [new SensorGlance()];
     }
@@ -31,7 +31,7 @@ class ThermletInput extends WatchUi.BehaviorDelegate {
 
     function onTap(evt as ClickEvent) as Boolean {
         var p = evt.getCoordinates();
-        view.tap((p[0]/view.scale).toNumber(), (p[1]/view.scale).toNumber());
+        view.tap(view.fromPixel(p[0]), view.fromPixel(p[1]));
         return true;
     }
 
@@ -45,10 +45,21 @@ class ThermletInput extends WatchUi.BehaviorDelegate {
         return true;
     }
 
-    function onKey(evt as KeyEvent) as Boolean {
-        if (evt.getKey() != WatchUi.KEY_ENTER) { return false; }
-        view.manualCheck();
+    function onMenu() as Boolean {
+        view.toggleInfo();
         return true;
+    }
+
+    function onKey(evt as KeyEvent) as Boolean {
+        var key = evt.getKey();
+        if (key == WatchUi.KEY_ESC) { return view.back(); }
+        if (key == WatchUi.KEY_MENU) { return onMenu(); }
+        if (key == WatchUi.KEY_ENTER) { view.primary(); return true; }
+        if (key == WatchUi.KEY_UP || key == WatchUi.KEY_DOWN) {
+            view.stepKey(key == WatchUi.KEY_UP);
+            return true;
+        }
+        return false;
     }
 
     function onBack() as Boolean {

@@ -1,8 +1,16 @@
 # Reading the sensor
 
-![Room check instructions on the 45 mm simulator](images/room.png)
+![Thermlet showing the age of a watch sample and separate Garmin weather on a simulator](images/check-now.png)
 
-Garmin records watch temperature on its own schedule. Thermlet asks [SensorHistory](https://developer.garmin.com/connect-iq/api-docs/Toybox/SensorHistory.html#getTemperatureHistory-instance_function) for those samples, most recent first. Opening the app or pressing the upper button refreshes the history. Neither action forces a new measurement. A blank section means there were no samples for that part of the window.
+Select **Check now** or press **Start**. Thermlet briefly requests the [temperature sensor](https://developer.garmin.com/connect-iq/api-docs/Toybox/Sensor.html#getInfo-instance_function) and stops listening on success, after six seconds or when you leave. Firmware controls when the sensor samples. A connected temperature accessory may provide the value.
+
+| Label | Meaning |
+| --- | --- |
+| Sensor | The watch supplied a value during this check. It has no measurement timestamp. |
+| Last sample | The sensor feed was unavailable. The reading comes from [watch history](https://developer.garmin.com/connect-iq/api-docs/Toybox/SensorHistory.html#getTemperatureHistory-instance_function), with the original age. |
+| Weather | A separate [Garmin weather observation](https://developer.garmin.com/connect-iq/api-docs/Toybox/Weather.html#getCurrentConditions-instance_function) under two hours old. It may come from another location. |
+
+On watches with buttons, press **Up** or **Down** on the chart to change the range. On the reading or range screen either button switches units. Hold **Menu** for the range and **Room check**. **Start** follows the action shown on screen. **Back** closes the current view.
 
 The watch starts in your preferred units and remembers subsequent changes. The ranges are rolling windows ending now. Tap a point for its age and value and tap it again to return to the latest sample.
 
@@ -14,4 +22,4 @@ You can close the app during the countdown. Reopen it after 25 minutes. A result
 
 ## Privacy
 
-All readings stay on the watch. The sole permission is Sensor History. Thermlet saves only your units, chart range and room check start time. No network access, location, advertising or analytics.
+All readings stay on the watch. The Sensor and Sensor History permissions let Thermlet request a temperature and read the chart. Garmin supplies cached weather on supported watches. Thermlet saves only your units, chart range and room check start time. No network access, location, advertising or analytics.

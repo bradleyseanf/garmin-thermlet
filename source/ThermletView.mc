@@ -16,6 +16,9 @@ class ThermletView extends Dial {
     private var check as Boolean = false;
     private var focusTime as Number = 0;
     private var timer as Timer.Timer;
+    private var spot as SpotCheck?;
+    private var readAt as Number = 0;
+    private var visible as Boolean = false;
 
     function initialize() {
         Dial.initialize();
@@ -29,13 +32,25 @@ class ThermletView extends Dial {
     }
 
     function onShow() as Void {
+        visible = true;
         refresh();
         timer.start(method(:refresh), 30000, true);
     }
 
-    function onHide() as Void { timer.stop(); }
+    function onHide() as Void {
+        visible = false;
+        timer.stop();
+        clearSpot();
+    }
+
+    private function clearSpot() as Void {
+        var value = spot;
+        spot = null;
+        if (value != null) { value.stop(); }
+    }
 
     function refresh() as Void {
+        if (spot != null) { WatchUi.requestUpdate(); return; }
         if (focus >= 0 && Time.now().value() - focusTime < 25) { return; }
         focus = -1;
         var h = new History(Time.now().value(), HOURS[period]);
@@ -53,6 +68,8 @@ class ThermletView extends Dial {
         var h = history;
         var n = h.times.size();
         var unit = fahrenheit ? "F" : "C";
+        var valueNow = spot;
+        if (valueNow != null) { nowView(dc,valueNow,unit); return; }
         if (check) { roomView(dc); return; }
         if (info) {
             label(dc,195,59,body,HOURS[period].toString()+"h range",ACCENT);
@@ -74,7 +91,7 @@ class ThermletView extends Dial {
             label(dc,195,151,title,"No readings",INK);
             label(dc,195,203,small,"Waiting for the watch",SUBTLE);
             label(dc,195,232,small,"to log a temperature.",SUBTLE);
-            button(dc,301,"Check again",ACCENT);
+            button(dc,301,"Check now",ACCENT);
             return;
         }
 
@@ -90,11 +107,12 @@ class ThermletView extends Dial {
         label(dc,180,133,number,value,INK);
         label(dc,199+w/2,113,body,unit,ACCENT);
         drawChart(dc, h, selected);
-        for (var i = 0; i < 3; i++) {
-            var x = 195 + (i-1)*82;
-            if (i == period) { capsule(dc,x,319,76,55,0x123745); }
-            label(dc,x,319,small,HOURS[i].toString()+"h",i == period ? ACCENT : SUBTLE);
-        }
+        capsule(dc,108,318,79,57,0x123745);
+        label(dc,101,317,small,HOURS[period].toString()+"h",ACCENT);
+        line(dc,128,315,132,320,3,ACCENT);
+        line(dc,132,320,136,315,3,ACCENT);
+        capsule(dc,238,318,164,57,ACCENT);
+        label(dc,238,317,small,"Check now",BLACK);
     }
 
     private function thermometer(dc as Dc, x as Coord, y as Coord, color as Number) as Void {
@@ -129,6 +147,7 @@ class ThermletView extends Dial {
     }
 
     function shift(amount as Number) as Void {
+        if (spot != null) { closeSpot(); return; }
         info = false;
         focus = -1;
         period = (period+amount+3)%3;
@@ -143,9 +162,82 @@ class ThermletView extends Dial {
     }
 
     function manualCheck() as Void {
+        if (!visible) { return; }
+        var previous = spot;
+        if (previous != null && previous.listening()) { return; }
         focus = -1;
-        refresh();
+        clearSpot();
+        var value = new SpotCheck();
+        spot = value;
+        readAt = Time.now().value();
+        value.start(readAt);
+        if (value.listening()) {
+            timer.stop();
+            timer.start(method(:readSensor),500,true);
+        }
+        WatchUi.requestUpdate();
         pulse();
+    }
+
+    function readSensor() as Void {
+        var value = spot;
+        if (!visible || value == null || !value.listening()) { return; }
+        value.poll(Time.now().value());
+        if (!value.listening()) {
+            readAt = Time.now().value();
+            timer.stop();
+            timer.start(method(:refresh),30000,true);
+            WatchUi.requestUpdate();
+        }
+    }
+
+    private function closeSpot() as Void {
+        clearSpot();
+        timer.stop();
+        if (visible) {
+            timer.start(method(:refresh),30000,true);
+            refresh();
+        }
+    }
+
+    private function nowView(dc as Dc, value as SpotCheck, unit as String) as Void {
+        var now = Time.now().value();
+        var c = value.reading;
+        var cached = value.weather;
+        var heading = c != null && !value.direct ? "Last sample" : "Sensor";
+        var width = dc.getTextWidthInPixels(heading,small)/scale;
+        thermometer(dc,180-width/2,53,ACCENT);
+        label(dc,209,53,small,heading,ACCENT);
+        if (value.listening()) {
+            label(dc,195,123,title,"Checking",INK);
+        } else if (c == null) {
+            label(dc,195,123,body,"No reading",SUBTLE);
+        } else {
+            var text = degrees(c);
+            var w = dc.getTextWidthInPixels(text,number)/scale;
+            if (w > 292) { fit(dc,195,116,330,title,text+unit,INK); }
+            else {
+                label(dc,180,118,number,text,INK);
+                label(dc,199+w/2,101,body,unit,ACCENT);
+            }
+            var elapsed = now-(value.direct ? readAt : value.observed);
+            var summary = elapsed < 0 ? "Check again" :
+                value.direct && elapsed < 60 ? "Wrist heat affects it" : age(elapsed);
+            label(dc,195,177,small,summary,SUBTLE);
+        }
+        if (cached != null && value.reported <= now && now-value.reported < 7200) {
+            var weather = temperature(cached,fahrenheit).format("%.0f")+"°"+unit;
+            fit(dc,195,230,340,body,"Weather  "+weather,INK);
+            label(dc,195,264,small,age(now-value.reported),SUBTLE);
+        } else if (!(Toybox has :Weather)) {
+            label(dc,195,229,body,"Room check",INK);
+            label(dc,195,263,small,"25 minutes off wrist",SUBTLE);
+        } else {
+            label(dc,195,229,body,"No recent weather",SUBTLE);
+            label(dc,195,263,small,"Sync Garmin Connect",SUBTLE);
+        }
+        capsule(dc,195,323,156,56,ACCENT);
+        label(dc,195,322,small,"Done",BLACK);
     }
 
     private function roomView(dc as Dc) as Void {
@@ -182,18 +274,40 @@ class ThermletView extends Dial {
     }
 
     function toggleInfo() as Void {
+        if (spot != null) { closeSpot(); return; }
         if (check) { check = false; info = false; WatchUi.requestUpdate(); return; }
         info = !info;
         WatchUi.requestUpdate();
     }
 
     function back() as Boolean {
+        if (spot != null) { closeSpot(); return true; }
         if (info || check) { toggleInfo(); return true; }
         if (focus >= 0) { focus = -1; refresh(); return true; }
         return false;
     }
 
+    // Follow the visible action on every screen, including Done and Cancel.
+    function primary() as Void {
+        if (spot != null) { closeSpot(); return; }
+        if (check || info) { tap(195,306); return; }
+        manualCheck();
+    }
+
+    function stepKey(up as Boolean) as Void {
+        if (check) { return; }
+        if (spot != null || info) { toggleUnits(); return; }
+        shift(up ? -1 : 1);
+    }
+
     function tap(x as Number, y as Number) as Void {
+        if (x < 0 || x >= 390 || y < 0 || y >= 390) { return; }
+        if (spot != null) {
+            if (y >= 285) { closeSpot(); }
+            else if (y >= 76 && y < 165) { toggleUnits(); }
+            else { manualCheck(); }
+            return;
+        }
         if (check) {
             if (y >= 265 && x > 65 && x < 325) {
                 var now = Time.now().value();
@@ -203,15 +317,20 @@ class ThermletView extends Dial {
                     Storage.deleteValue("check");
                     check = false;
                 }
-                manualCheck();
+                refresh();
+                pulse();
             }
         } else if (info && y >= 265 && x > 65 && x < 325) {
             info = false;
             check = true;
-            manualCheck();
+            refresh();
+            pulse();
         } else if (info || y < 86) { toggleInfo(); }
-        else if (history.times.size() == 0) { refresh(); }
-        else if (y >= 285) { shift((x < 154 ? 0 : (x < 236 ? 1 : 2))-period); }
+        else if (history.times.size() == 0) { manualCheck(); }
+        else if (y >= 285) {
+            if (x < 152) { shift(1); }
+            else { manualCheck(); }
+        }
         else if (y < 192) { toggleUnits(); }
         else {
             focusTime = Time.now().value();
