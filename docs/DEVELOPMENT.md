@@ -23,12 +23,14 @@ The per-model ZIP is made from the signed programs inside the IQ package. It con
 Use Garmin’s official device profiles and your private key on your Mac. Set the new version in the manifest and keep the simulator open with no app running.
 
 1. Run `python3 scripts/release.py prepare`. Review and commit `release/SHA256SUMS` with the changes. Push `dev` and wait for a passing build.
-2. Run `python3 scripts/release.py stage /path/to/notes.md --before-main`. Both sizes run through the simulator tests. The signed programs are rebuilt and compared to the committed hashes. Only the PRGs and their checksums go to a GitHub draft.
+2. Run `python3 scripts/release.py stage /path/to/notes.md --before-main`. Both sizes run through the simulator tests. The signed programs are rebuilt and compared to the committed hashes. The GitHub draft contains the two Venu 4 programs and the watch archive for each listing, plus the checksums.
 3. Fast-forward `main` to that same commit. A successful owner push publishes the signed draft automatically after the build passes. Existing tags are left alone.
 
 The release job checks the owner, both branch heads, build records, version, draft author, uploaders, expected filenames and every downloaded byte against the committed checksums. Pull requests have no publishing rights. Store packages and the signing key stay on the Mac. Keep a secure offline backup of the key.
 
 If you promoted first, run the same stage command without `--before-main` after both branch builds pass. If a draft already exists, check it before retrying **Publish watch release** on `main` with the saved draft ID and checksum. The workflow never replaces an existing release.
+
+For documentation changes, check that the current version tag exists on GitHub. Leave manifests, checksums and tags unchanged. Push the documentation to `dev`, wait for a passing build and fast-forward `main` to the same commit. The publish job exits when it finds the existing tag.
 
 ## Ongoing checks
 
@@ -36,4 +38,4 @@ Dependabot groups GitHub Actions updates on Mondays. GitHub scans the workflow a
 
 ## Artwork
 
-The launcher and vector mark are original. Gabarito provides labels and Anybody supplies the display figures where used. The font sources come from [Google Fonts](https://github.com/google/fonts/tree/main/ofl) under the SIL Open Font License. See [licenses](../licenses). The two asset folders hold native-resolution glyph atlases and icons. The product images use captures from the Garmin simulator.
+The launcher and vector mark are original. Gabarito provides labels and Anybody supplies the display figures where used. The font sources come from [Google Fonts](https://github.com/google/fonts/tree/main/ofl) under the SIL Open Font License. See [licenses](../licenses). The asset folders hold native-resolution glyph atlases and icons. The product images use captures from the Garmin simulator.
