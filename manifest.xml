@@ -2,7 +2,7 @@
 <iq:manifest xmlns:iq="http://www.garmin.com/xml/connectiq" version="3">
   <iq:application id="adc19f90f7b64b38ba629b2d98f397ef" type="watch-app" name="@Strings.AppName"
                   entry="ThermletApp" launcherIcon="@Drawables.LauncherIcon"
-                  minApiLevel="3.0.0" version="1.1.0">
+                  minApiLevel="3.0.0" version="1.1.1">
     <iq:products>
       <iq:product id="approachs7042mm"/>
       <iq:product id="approachs7047mm"/>
