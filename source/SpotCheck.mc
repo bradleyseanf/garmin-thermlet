@@ -15,6 +15,8 @@ class SpotCheck {
     var direct as Boolean = false;
     private var enabled as Boolean = false;
     private var attempts as Number = 0;
+    private var events as Boolean = false;
+    private var pending as Float?;
 
     function initialize() {}
 
@@ -31,6 +33,25 @@ class SpotCheck {
 
     function currentTemperature() as Float? {
         return Sensor.getInfo().temperature;
+    }
+
+    // Prefer the sensor event stream to the immediately available cached
+    // value. Older firmware can fail to register events; the timer still
+    // makes bounded getInfo() requests in that case.
+    function openEvents() as Void {
+        Sensor.enableSensorEvents(method(:onSensor));
+    }
+
+    function closeEvents() as Void {
+        Sensor.enableSensorEvents(null);
+    }
+
+    function onSensor(info as Sensor.Info) as Void {
+        receive(info.temperature);
+    }
+
+    function receive(c as Float?) as Void {
+        if (enabled && c != null && c >= -80 && c <= 120) { pending = c; }
     }
 
     function closeTemperature() as Void {
@@ -62,6 +83,11 @@ class SpotCheck {
     function stop() as Void {
         if (!enabled) { return; }
         enabled = false;
+        if (events) {
+            events = false;
+            try { closeEvents(); } catch(e) { /* Firmware can suspend listeners. */ }
+        }
+        pending = null;
         try { closeTemperature(); } catch(e) { /* Firmware may have suspended it already. */ }
     }
 
@@ -93,10 +119,17 @@ class SpotCheck {
         reported = 0;
         direct = false;
         attempts = 0;
+        pending = null;
         try { readWeather(now); } catch(e) { /* Garmin weather is optional. */ }
         try { enabled = openTemperature(); } catch(e) { enabled = false; }
-        if (enabled) { poll(now); }
-        else { historyOnly(now); }
+        if (!enabled) { historyOnly(now); return; }
+        events = true;
+        try { openEvents(); } catch(e) {
+            events = false;
+            try { closeEvents(); } catch(ignored) { /* Listener not supported. */ }
+        }
+        // Leave the first read to the timer. This allows the pending UI to
+        // render and gives the sensor time to send an update after enabling.
     }
 
     private function historyOnly(now as Number) as Void {
@@ -104,20 +137,23 @@ class SpotCheck {
         try { fallback(now); } catch(e) { /* Fresh boots can have no samples. */ }
     }
 
-    // A single immediate query and at most six seconds of half-second retries.
-    // No listener, background process or sensor session survives the result.
+    // Drain sensor events on the half-second UI timer (at most six seconds).
+    // A valid event, even with identical temperature, completes the check.
+    // A direct value has no hardware timestamp, even when delivered as an event.
     function poll(now as Number) as Void {
         if (!enabled) { return; }
         attempts++;
-        try {
-            var c = currentTemperature();
-            if (c != null && c >= -80 && c <= 120) {
-                reading = c;
-                direct = true;
-                stop();
-                return;
-            }
-        } catch(e) { historyOnly(now); return; }
-        if (attempts >= 13) { historyOnly(now); }
+        var c = pending;
+        if (c == null && (!events || attempts >= 12)) {
+            try { c = currentTemperature(); }
+            catch(e) { historyOnly(now); return; }
+        }
+        if (c != null && c >= -80 && c <= 120) {
+            reading = c;
+            direct = true;
+            stop();
+            return;
+        }
+        if (attempts >= 12) { historyOnly(now); }
     }
 }
