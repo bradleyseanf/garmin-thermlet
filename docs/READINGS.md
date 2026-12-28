@@ -4,7 +4,7 @@
 
 ![Thermlet showing the age of a watch sample and separate Garmin weather on a simulator](images/check-now.png)
 
-Select **Check now** or press **Start**. Thermlet requests a sensor reading for up to six seconds. It stops listening as soon as a value arrives or when you leave. The watch controls when the sensor samples. A connected temperature accessory may supply the value.
+Select **Check now** or press **Start**. Thermlet shows **Checking** with animated dots while it requests a sensor reading for up to six seconds. The reading appears automatically when the watch supplies a value; you do not need to close and reopen Thermlet. Select **Check again** (or press **Start**) to request another reading from this screen. **Done** or **Back** returns to the chart; **Cancel** stops a pending check. The watch controls when the sensor samples, so consecutive checks may return the same temperature. A connected temperature accessory may supply the value.
 
 | Label | Meaning |
 | --- | --- |

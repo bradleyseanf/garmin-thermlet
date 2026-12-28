@@ -18,6 +18,7 @@ class ThermletView extends Dial {
     private var timer as Timer.Timer;
     private var spot as SpotCheck?;
     private var readAt as Number = 0;
+    private var phase as Number = 0;
     private var visible as Boolean = false;
 
     function initialize() {
@@ -166,14 +167,17 @@ class ThermletView extends Dial {
         var previous = spot;
         if (previous != null && previous.listening()) { return; }
         focus = -1;
+        timer.stop();
         clearSpot();
+        phase = 0;
         var value = new SpotCheck();
         spot = value;
         readAt = Time.now().value();
         value.start(readAt);
         if (value.listening()) {
-            timer.stop();
             timer.start(method(:readSensor),500,true);
+        } else {
+            timer.start(method(:refresh),30000,true);
         }
         WatchUi.requestUpdate();
         pulse();
@@ -187,8 +191,12 @@ class ThermletView extends Dial {
             readAt = Time.now().value();
             timer.stop();
             timer.start(method(:refresh),30000,true);
-            WatchUi.requestUpdate();
+        } else {
+            phase = (phase+1)%3;
         }
+        // Both successful completion and intermediate pending frames need a
+        // redraw; a pending check must never look frozen.
+        WatchUi.requestUpdate();
     }
 
     private function closeSpot() as Void {
@@ -210,6 +218,9 @@ class ThermletView extends Dial {
         label(dc,209,53,small,heading,ACCENT);
         if (value.listening()) {
             label(dc,195,123,title,"Checking",INK);
+            for (var i = 0; i < 3; i++) {
+                disc(dc,171+24*i,174, i == phase ? 6 : 4, i == phase ? ACCENT : SUBTLE);
+            }
         } else if (c == null) {
             label(dc,195,123,body,"No reading",SUBTLE);
         } else {
@@ -236,8 +247,15 @@ class ThermletView extends Dial {
             label(dc,195,229,body,"No recent weather",SUBTLE);
             label(dc,195,263,small,"Sync Garmin Connect",SUBTLE);
         }
-        capsule(dc,195,323,156,56,ACCENT);
-        label(dc,195,322,small,"Done",BLACK);
+        if (value.listening()) {
+            capsule(dc,195,318,156,56,WELL);
+            label(dc,195,317,small,"Cancel",INK);
+        } else {
+            capsule(dc,125,318,116,56,WELL);
+            label(dc,125,317,small,"Done",INK);
+            capsule(dc,254,318,134,56,ACCENT);
+            fit(dc,254,317,118,small,"Check again",BLACK);
+        }
     }
 
     private function roomView(dc as Dc) as Void {
@@ -287,9 +305,14 @@ class ThermletView extends Dial {
         return false;
     }
 
-    // Follow the visible action on every screen, including Done and Cancel.
+    // Follow the visible action: retry a result, cancel a pending check.
     function primary() as Void {
-        if (spot != null) { closeSpot(); return; }
+        var value = spot;
+        if (value != null) {
+            if (value.listening()) { closeSpot(); }
+            else { manualCheck(); }
+            return;
+        }
         if (check || info) { tap(195,306); return; }
         manualCheck();
     }
@@ -302,10 +325,14 @@ class ThermletView extends Dial {
 
     function tap(x as Number, y as Number) as Void {
         if (x < 0 || x >= 390 || y < 0 || y >= 390) { return; }
-        if (spot != null) {
-            if (y >= 285) { closeSpot(); }
-            else if (y >= 76 && y < 165) { toggleUnits(); }
-            else { manualCheck(); }
+        var value = spot;
+        if (value != null) {
+            if (y >= 285) {
+                if (value.listening() || x < 190) { closeSpot(); }
+                else { manualCheck(); }
+            } else if (y >= 76 && y < 165 && !value.listening()) {
+                toggleUnits();
+            }
             return;
         }
         if (check) {
